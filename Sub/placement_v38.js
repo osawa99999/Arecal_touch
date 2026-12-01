@@ -24,7 +24,8 @@
 (function () {
   'use strict';
 
-  const ARECALAY_VER = '0.0112'; //P0001
+  // ⚠ 版表記のルール(変更しないこと): この数字の下3桁(0.0114 → 114)が画面の「0.124α-P114」の「P114」になる。先頭の「0.」は一生「1」にしない(マスター決定)。表示を作るのはHTML側の _appVerText()。ファイル名は placement_v38.js のように従来どおり。
+  const ARECALAY_VER = '0.0114'; //P0001
   //P0002
   window._pmVersion = ARECALAY_VER;
   const COLORS      = ['#ff4081','#e8a020','#188C1C','#1B3EAB','#aaaaaa','#ff8c00','#111111'];
@@ -548,6 +549,7 @@
       closeMachineryPicker();
       if (typeof window.setDistMode === 'function') {
         const on = typeof window._isDistModeOn === 'function' ? window._isDistModeOn() : false;
+        if (!on) _pmLastTool = { mode: 'dist' }; // A123: 距離測定もEnterでリピートできるよう記録
         window.setDistMode(!on);
         if (on) _toast('↩ 距離計測をキャンセル', 800); // A109
         //P0042
