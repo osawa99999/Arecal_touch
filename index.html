@@ -1012,6 +1012,13 @@ function toggleSelUnion(idx){
 const UNDO_MAX=30;
 const undoStack=[];
 const redoStack=[];
+//H0450c
+// 全図形の面積を、現在の縮尺で幾何から再計算する(Undo/Redoで古い縮尺の面積が戻らないようにする)
+function _recalcAllAreas(){
+  shapes.forEach(sh=>{
+    sh.area=Math.max(0,calcAreaPts(getOuter(sh))-getHoles(sh).reduce((s,h)=>s+calcAreaPts(h),0));
+  });
+}
 function pushUndo(){
   undoStack.push(JSON.stringify({shapes,surveyPts})); // v0.0328: 測点も保存
   if(undoStack.length>UNDO_MAX)undoStack.shift();
@@ -1024,6 +1031,7 @@ function undo(){
   redoStack.push(JSON.stringify({shapes,surveyPts})); // v0.0328
   const st=JSON.parse(undoStack.pop());
   shapes=st.shapes||st; surveyPts=st.surveyPts||surveyPts;
+  _recalcAllAreas(); //H0451: 縮尺変更後に戻しても、現在の縮尺で面積を再計算する
   invalidateSnapCache(); //H0044
   document.getElementById('undo-btn').disabled=!undoStack.length;
   document.getElementById('redo-btn').disabled=false;
@@ -1034,6 +1042,7 @@ function redo(){
   undoStack.push(JSON.stringify({shapes,surveyPts})); // v0.0328
   const st=JSON.parse(redoStack.pop());
   shapes=st.shapes||st; surveyPts=st.surveyPts||surveyPts;
+  _recalcAllAreas(); //H0452
   invalidateSnapCache(); //H0045
   document.getElementById('undo-btn').disabled=false;
   document.getElementById('redo-btn').disabled=!redoStack.length;
