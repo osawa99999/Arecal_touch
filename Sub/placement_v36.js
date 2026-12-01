@@ -24,7 +24,7 @@
 (function () {
   'use strict';
 
-  const ARECALAY_VER = '0.0111'; //P0001
+  const ARECALAY_VER = '0.0112'; //P0001
   //P0002
   window._pmVersion = ARECALAY_VER;
   const COLORS      = ['#ff4081','#e8a020','#188C1C','#1B3EAB','#aaaaaa','#ff8c00','#111111'];
@@ -302,7 +302,7 @@
     };
     try {
       _prog('wait');
-      const resp = await fetch('./CalayMachineryData.dat', {cache:'no-cache'});
+      const resp = await fetch('./Sub/CalayMachineryData.dat', {cache:'no-cache'});
       _t1 = performance.now();
       _hdr = 'cache-control=' + resp.headers.get('cache-control') + ' / etag=' + (resp.headers.get('etag')?'有':'無') + ' / age=' + resp.headers.get('age') + ' / status=' + resp.status;
       if (resp.ok) {
