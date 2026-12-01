@@ -1019,6 +1019,27 @@ function _recalcAllAreas(){
     sh.area=Math.max(0,calcAreaPts(getOuter(sh))-getHoles(sh).reduce((s,h)=>s+calcAreaPts(h),0));
   });
 }
+//H0450d
+// 読込直後に、保存されている面積が現在の縮尺での計算値と合っているかを調べ、合っていなければ警告して再計算を選ばせる
+function _staleAreaCheck(){
+  try{
+    if(!shapes.length)return;
+    let n=0,sumOld=0,sumNew=0;
+    shapes.forEach(sh=>{
+      const calc=Math.max(0,calcAreaPts(getOuter(sh))-getHoles(sh).reduce((s,h)=>s+calcAreaPts(h),0));
+      const old=sh.area||0;
+      sumOld+=old;sumNew+=calc;
+      if(Math.abs(calc-old)>0.001&&Math.abs(calc-old)>Math.abs(calc)*0.001)n++;
+    });
+    if(!n)return;
+    const dn=Math.round(scaleDenom*100)/100;
+    customConfirm(
+      `⚠ 面積のズレを検出しました\n\n現在の縮尺(1/${dn})で計算し直すと、${n}件の図形で\n画面の面積と合いません。\n画面の合計 ${sumOld.toFixed(3)} m² → 再計算後 ${sumNew.toFixed(3)} m²\n（Excel出力は再計算後の値になります）\n\n画面の面積を再計算しますか？`,
+      ()=>{_recalcAllAreas();updSidebar();redraw();toast('✅ 面積を再計算しました',3000);},
+      ()=>{toast('⚠ 画面の面積とExcel出力の面積がズレる可能性があります',4000);},
+      '再計算する','そのままにする');
+  }catch(e){console.warn('[H0450d] 面積チェック失敗',e);}
+}
 function pushUndo(){
   undoStack.push(JSON.stringify({shapes,surveyPts})); // v0.0328: 測点も保存
   if(undoStack.length>UNDO_MAX)undoStack.shift();
@@ -3208,6 +3229,7 @@ function loadArela(file,opt){
               pdf.getPage(pageNum).then(pg=>{
                 //H0247
                 _curRS=_effVecScale(pg);
+                _staleAreaCheck(); //H0453: _curRS確定後に面積チェック
                 //H0248
                 (wantExtract=>{ //H0249
                   if(!wantExtract){
@@ -3228,7 +3250,7 @@ function loadArela(file,opt){
               }).catch(()=>{});
             })
             .catch(()=>{/* 非致命的：pdfDocが無くても既存の図形編集・保存は可能 */});
-        }
+        }else{_staleAreaCheck();} //H0454
       };
       img.onerror=()=>{
         document.getElementById('loading').style.display='none';
@@ -5440,6 +5462,7 @@ function _doLoadFile(_file){
       }
       applyArecData(data);
       toast(`📂 ${shapes.length}件読込完了`);
+      _staleAreaCheck(); //H0455
     }catch(err){alert('読込失敗: '+err.message);}
   };
   rd.readAsText(f);
@@ -6490,7 +6513,7 @@ function detectPaperSize(wPt,hPt){
 }
 
 // v0.0333: カスタム確認ダイアログ
-function customConfirm(msg,onYes,onNo){
+function customConfirm(msg,onYes,onNo,yesLabel,noLabel){
   let d=document.getElementById('_customConfirm');
   if(!d){d=document.createElement('div');d.id='_customConfirm';
     d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99000;display:flex;align-items:center;justify-content:center;';
@@ -6498,8 +6521,8 @@ function customConfirm(msg,onYes,onNo){
   d.innerHTML=`<div style="background:#1e1e2e;border:1px solid #4488cc;border-radius:10px;padding:28px 32px;min-width:320px;text-align:center;">`
     +`<p style="color:#cde;font-size:.97em;white-space:pre-wrap;margin:0 0 20px">${msg}</p>`
     +`<div style="display:flex;gap:12px;justify-content:center;">`
-    +`<button id="_cc_no" style="padding:8px 28px;background:#333;border:1px solid #666;color:#CACACA;border-radius:6px;cursor:pointer">キャンセル</button>`
-    +`<button id="_cc_yes" style="padding:8px 28px;background:#1a55cc;border:1px solid #4488ff;color:#fff;border-radius:6px;cursor:pointer">OK</button>`
+    +`<button id="_cc_no" style="padding:8px 28px;background:#333;border:1px solid #666;color:#CACACA;border-radius:6px;cursor:pointer">${noLabel||'キャンセル'}</button>`
+    +`<button id="_cc_yes" style="padding:8px 28px;background:#1a55cc;border:1px solid #4488ff;color:#fff;border-radius:6px;cursor:pointer">${yesLabel||'OK'}</button>`
     +`</div></div>`;
   d.style.display='flex';
   document.getElementById('_cc_yes').onclick=()=>{d.style.display='none';if(onYes)onYes();};
