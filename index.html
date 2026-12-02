@@ -5985,18 +5985,21 @@ function _splitByClipper(outer,holes,_depth){
     if(!pin){result.push(g);return;}
     let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
     g.outer.forEach(p=>{x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y);});
-    const cut=axis=>{
-      const rects=axis==='h'
-        ?[[x0-10,y0-10,x1+10,pin.y],[x0-10,pin.y,x1+10,y1+10]]
-        :[[x0-10,y0-10,pin.x,y1+10],[pin.x,y0-10,x1+10,y1+10]];
-      return rects.map(([xa,ya,xb,yb])=>{
-        const ps=region(g.outer,g.holes,toC([{x:xa,y:ya},{x:xb,y:ya},{x:xb,y:yb},{x:xa,y:yb}]));
+    const L=(Math.max(x1-x0,y1-y0)+10)*4;
+    const cx=g.outer.reduce((s,p)=>s+p.x,0)/g.outer.length,cy=g.outer.reduce((s,p)=>s+p.y,0)/g.outer.length;
+    // 接触点を通る直線で2つに切る。水平→垂直→重心方向→斜めの順に試し、両側に領域が残る最初のものを使う
+    const angs=[0,Math.PI/2,Math.atan2(cy-pin.y,cx-pin.x),Math.PI/4,3*Math.PI/4,Math.PI/6,Math.PI/3,2*Math.PI/3,5*Math.PI/6];
+    const cut=ang=>{
+      const dx=Math.cos(ang),dy=Math.sin(ang),nx=-dy,ny=dx;
+      return [1,-1].map(sg=>{
+        const poly=[{x:pin.x-L*dx,y:pin.y-L*dy},{x:pin.x+L*dx,y:pin.y+L*dy},{x:pin.x+L*dx+sg*L*nx,y:pin.y+L*dy+sg*L*ny},{x:pin.x-L*dx+sg*L*nx,y:pin.y-L*dy+sg*L*ny}];
+        const ps=region(g.outer,g.holes,toC(poly));
         return ps?_groupsFromPaths(ps,SF):[];
       });
     };
-    let halves=cut('h');
-    if(!(halves[0].length&&halves[1].length))halves=cut('v'); // 片側が空=接触点が水平な辺の上。垂直線で切り直す
-    if(!(halves[0].length&&halves[1].length)){result.push(g);return;} // 切れなかった場合はそのまま(従来処理)
+    let halves=null;
+    for(const ang of angs){const h=cut(ang);if(h[0].length&&h[1].length){halves=h;break;}}
+    if(!halves){result.push(g);return;} // 切れなかった場合はそのまま(従来処理)
     halves[0].concat(halves[1]).forEach(pg=>{
       const sub=_splitByClipper(pg.outer,pg.holes,_depth+1);
       if(sub)sub.forEach(s=>result.push(s));else result.push(pg);
@@ -6294,7 +6297,7 @@ function _renderAreaPDF(items,mode){
   cx.fillText(`Arecal 面積出力（${mode==='rect'?'矩形分割図':'三角分割図'}） ${getTs()}`,10,cv.height-10);
   const { jsPDF }=window.jspdf;
   const landscape=cv.width>=cv.height;
-  const doc=new jsPDF({orientation:landscape?'l':'p',unit:'mm',format:'a4'});
+  const doc=new jsPDF({orientation:landscape?'l':'p',unit:'mm',format:'a4',compress:true}); //H0457: 圧縮を有効に(無圧縮だと三角分割図PDFが約9.8MBになる)
   const pw=doc.internal.pageSize.getWidth(),ph=doc.internal.pageSize.getHeight();
   const marginMM=8;
   const availW=pw-marginMM*2,availH=ph-marginMM*2;
