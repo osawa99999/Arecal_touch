@@ -4364,9 +4364,17 @@ function classifyPaths(rawPaths,SF){
   pts.forEach((p,i)=>{
     if(depth[i]%2!==0){
       const sample=samplePoints[i];
+      //H0456: 入れ子(外周>穴>島>島の穴)では、穴を「最初に見つかった外周」ではなく「それを含む最も内側(面積最小)の外周」に割り当てる
+      let best=null,bestA=Infinity;
       for(const r of result){
-        if(ptInPolyStrict(sample.x,sample.y,r.outer,SF)){r.holes.push(p);break;}
+        if(ptInPolyStrict(sample.x,sample.y,r.outer,SF)){
+          let a=0;const q=r.outer;
+          for(let k=0;k<q.length;k++){const l=(k+1)%q.length;a+=q[k].x*q[l].y-q[l].x*q[k].y;}
+          a=Math.abs(a)/2;
+          if(a<bestA){bestA=a;best=r;}
+        }
       }
+      if(best)best.holes.push(p);
     }
   });
   return result;
