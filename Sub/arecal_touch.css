@@ -319,7 +319,7 @@ select#sc-select{
 }
 /* 回転コントロールパネル */
 #rot-ctrl{
-  position:fixed;top:calc(44px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%); /* A137: 下端はトースト2種と重なってボタンが隠れるので、ステータスバーの下(上側)へ */
+  position:fixed;bottom:28px;left:50%;transform:translateX(-50%);
   z-index:9600;pointer-events:all;
   background:rgba(20,20,20,.92);border:1px solid var(--blue);
   border-radius:10px;padding:14px 20px;display:none;
